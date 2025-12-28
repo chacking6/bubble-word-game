@@ -1,0 +1,1368 @@
+<html lang="zh-CN">
+<head>
+    <title>3D字母泡泡单词游戏</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, user-scalable=no">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: "Microsoft Yahei", "Arial", sans-serif; }
+        body { 
+            overflow: hidden; 
+            background: linear-gradient(135deg, #f5f5f5 0%, #f9f9f9 50%, #f0f0f0 100%);
+            background-attachment: fixed;
+        }
+        /* 左侧模式+难度选择栏 */
+        .mode-panel {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 220px;
+            height: 100vh;
+            background: rgba(255, 255, 255, 0.98);
+            padding: 30px 20px;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.05);
+            z-index: 110;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .mode-panel h3 {
+            color: #5a5a5a;
+            font-size: 18px;
+            margin-bottom: 10px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+        .mode-btn, .difficulty-btn {
+            padding: 12px 15px;
+            background: #f0f0f0;
+            color: #707070;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s;
+            line-height: 1.4;
+            white-space: nowrap;
+        }
+        .mode-btn.active, .difficulty-btn.active {
+            background: #7a8879;
+            color: white;
+        }
+        .mode-btn:hover, .difficulty-btn:hover {
+            background: #e0e0e0;
+        }
+        .mode-btn.active:hover, .difficulty-btn.active:hover {
+            background: #6b786a;
+        }
+        .difficulty-title {
+            color: #5a5a5a;
+            font-size: 16px;
+            margin-top: 10px;
+            margin-bottom: 5px;
+            text-align: center;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #eee;
+        }
+        /* 右侧排行榜栏 */
+        .rank-panel {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 220px;
+            height: 100vh;
+            background: rgba(255, 255, 255, 0.98);
+            padding: 30px 20px;
+            box-shadow: -2px 0 10px rgba(0,0,0,0.05);
+            z-index: 110;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .rank-panel h3 {
+            color: #5a5a5a;
+            font-size: 18px;
+            margin-bottom: 10px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+        .rank-list {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .rank-item {
+            padding: 8px 10px;
+            background: #f8f8f8;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .rank-item .rank-num {
+            font-weight: bold;
+            color: #7a8879;
+            width: 20px;
+            text-align: center;
+        }
+        .rank-item .rank-score {
+            font-weight: bold;
+            color: #a17a74;
+        }
+        .rank-item.first {
+            background: #fef7e0;
+            border: 1px solid #f9d59b;
+        }
+        .rank-item.second {
+            background: #f8f8f8;
+            border: 1px solid #e0e0e0;
+        }
+        .rank-item.third {
+            background: #faf0e6;
+            border: 1px solid #e6d4c1;
+        }
+        .rank-empty {
+            color: #999;
+            text-align: center;
+            padding: 20px 0;
+            font-size: 14px;
+        }
+        /* 顶部UI面板（适配左右侧栏） */
+        .ui-panel {
+            position: absolute;
+            top: 15px;
+            left: 220px;
+            width: calc(100% - 440px);
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            padding: 0 20px;
+            z-index: 100;
+        }
+        /* 按钮容器：适配左右侧栏 */
+        .btn-container {
+            position: absolute;
+            top: 120px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+            z-index: 101;
+        }
+        .start-btn {
+            padding: 10px 30px;
+            background: #7a8879;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            display: block;
+        }
+        .start-btn:hover { background: #6b786a; }
+        .pause-btn {
+            padding: 10px 30px;
+            background: #a17a74;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            display: none;
+        }
+        .pause-btn:hover { background: #916c66; }
+        .end-btn {
+            padding: 10px 30px;
+            background: #828e9e;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            display: none;
+        }
+        .end-btn:hover { background: #727e8e; }
+        .score-box, .timer-box {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 18px;
+            color: #707070;
+            font-weight: bold;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            margin-left: 15px;
+        }
+        /* 单词提示区（适配左右侧栏） */
+        .word-tip {
+            position: absolute;
+            top: 70px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.98);
+            padding: 10px 25px;
+            border-radius: 20px;
+            font-size: 22px;
+            color: #5a5a5a;
+            font-weight: bold;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+            z-index: 100;
+        }
+        .pause-mask {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(255, 255, 255, 0.7);
+            z-index: 99;
+            display: none;
+        }
+        .pause-tip {
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 40px;
+            color: #7a8879;
+            font-weight: bold;
+            z-index: 102;
+            display: none;
+        }
+        /* 输入区域（适配左右侧栏） */
+        .input-area {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            z-index: 100;
+        }
+        .input-progress {
+            color: #888888;
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+        .delete-btn {
+            padding: 6px 20px;
+            background: #a17a74;
+            color: white;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            font-size: 16px;
+            box-shadow: 0 2px 8px rgba(161, 122, 116, 0.4);
+        }
+        .delete-btn:hover { background: #916c66; }
+        .end-modal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 30px 40px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.12);
+            text-align: center;
+            z-index: 200;
+            display: none;
+        }
+        .end-modal h2 { 
+            color: #707070; 
+            margin-bottom: 15px; 
+            font-size: 28px;
+        }
+        .end-modal .final-score { 
+            font-size: 24px; 
+            color: #5a5a5a; 
+            margin-bottom: 20px;
+        }
+        .end-modal button {
+            padding: 10px 25px;
+            background: #7a8879;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 18px;
+        }
+        .end-modal button:hover { background: #6b786a; }
+        /* 操作提示（适配左右侧栏） */
+        .operate-tip {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #aaaaaa;
+            font-size: 14px;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+    <!-- 左侧模式+难度选择栏 -->
+    <div class="mode-panel">
+        <h3>游戏模式</h3>
+        <button class="mode-btn active" id="englishModeBtn">英文模式</button>
+        <button class="mode-btn" id="chineseModeBtn">中文提示模式</button>
+        <button class="mode-btn" id="fallModeBtn">掉落模式（特殊）</button>
+        
+        <div class="difficulty-title">游戏难度</div>
+        <button class="difficulty-btn" id="easyBtn">简单</button>
+        <button class="difficulty-btn active" id="mediumBtn">中等</button>
+        <button class="difficulty-btn" id="hardBtn">困难</button>
+    </div>
+
+    <!-- 右侧排行榜栏 -->
+    <div class="rank-panel">
+        <h3>分数排行榜</h3>
+        <div class="rank-list" id="rankList">
+            <div class="rank-empty">暂无游戏记录</div>
+        </div>
+    </div>
+
+    <!-- 顶部UI -->
+    <div class="ui-panel">
+        <div style="display: flex; gap: 15px;">
+            <div class="score-box">得分: 0</div>
+            <div class="timer-box">时间: 120秒</div>
+        </div>
+    </div>
+
+    <!-- 单词/中文提示 -->
+    <div class="word-tip" id="wordTip">点击开始游戏</div>
+    
+    <!-- 按钮容器 -->
+    <div class="btn-container">
+        <button class="start-btn" id="startBtn">开始游戏</button>
+        <button class="pause-btn" id="pauseBtn">暂停游戏</button>
+        <button class="end-btn" id="endBtn">结束游戏</button>
+    </div>
+
+    <!-- 暂停遮罩和提示 -->
+    <div class="pause-mask" id="pauseMask"></div>
+    <div class="pause-tip" id="pauseTip">游戏已暂停</div>
+
+    <!-- 输入区域+删除按钮 -->
+    <div class="input-area">
+        <div class="input-progress" id="inputProgress">已输入: [ ]</div>
+        <button class="delete-btn" onclick="window.deleteLastLetter()">删除最后一个字母</button>
+    </div>
+
+    <!-- 结束弹窗 -->
+    <div class="end-modal" id="endModal">
+        <h2>游戏结束！</h2>
+        <div class="final-score">最终得分: 0</div>
+        <button onclick="window.restartGame()">重新开始</button>
+    </div>
+
+    <!-- 操作提示 -->
+    <div class="operate-tip">点击3D泡泡上的字母拼写单词 | 误点可删除重新拼</div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // 核心配置 - 中英文单词对照库
+        const wordLibrary = [
+            { english: 'apple', chinese: '苹果' },
+            { english: 'banana', chinese: '香蕉' },
+            { english: 'orange', chinese: '橙子' },
+            { english: 'grape', chinese: '葡萄' },
+            { english: 'pear', chinese: '梨' },
+            { english: 'cat', chinese: '猫' },
+            { english: 'dog', chinese: '狗' },
+            { english: 'bird', chinese: '鸟' },
+            { english: 'fish', chinese: '鱼' },
+            { english: 'tiger', chinese: '老虎' },
+            { english: 'book', chinese: '书' },
+            { english: 'pen', chinese: '笔' },
+            { english: 'desk', chinese: '桌子' },
+            { english: 'chair', chinese: '椅子' },
+            { english: 'school', chinese: '学校' }
+        ];
+        
+        let availableWordLibrary = [...wordLibrary];
+        let currentGameMode = 'english'; // 默认英文模式: english/chinese/fall
+        let currentDifficulty = 'medium'; // 默认中等难度: easy/medium/hard
+        let fallModeConfig = { // 掉落模式固定配置
+            spacing: 8,
+            bubbleOpacity: 0.97,
+            letterOpacity: 0.8,
+            letterSizeScale: 1.8,
+            letterDepth: 0.03,
+            mergeFactor: 0,
+            positionChangeInterval: null, // 掉落模式取消位置变换
+            letterFontSize: 220,
+            letterStrokeWidth: 8,
+            letter360Visible: true,
+            centerOffset: {x: 0, y: 0, z: 0},
+            blinkInterval: null, // 掉落模式取消闪烁
+            blinkOpacity: 0,
+            blinkDuration: 500,
+            blinkRestoreOpacity: 0.8,
+            fallSpeed: 0.02, // 掉落速度
+            fallRangeX: 15, // X轴掉落范围
+            respawnHeight: 20, // 重生高度
+            bottomBound: -5 // 底部边界
+        };
+
+        // 难度配置参数 - 核心修改：中等+困难模式透明度和闪烁规则
+        const difficultyConfig = {
+            easy: {
+                spacing: 10,
+                bubbleOpacity: 0.95,
+                letterOpacity: 1.0,
+                letterSizeScale: 2.2,
+                letterDepth: 0.05,
+                mergeFactor: -0.8,
+                positionChangeInterval: null,
+                letterFontSize: 280,
+                letterStrokeWidth: 12,
+                letter360Visible: true,
+                centerOffset: {x: 0, y: 0, z: 0},
+                blinkInterval: null,
+                blinkOpacity: 0,
+                blinkDuration: 500,
+                blinkRestoreOpacity: 1.0
+            },
+            medium: {
+                spacing: 8,
+                bubbleOpacity: 0.97,
+                letterOpacity: 0.5,        // 核心修改：中等模式默认透明度0.5
+                letterSizeScale: 1.6,
+                letterDepth: 0.01,
+                mergeFactor: 0,
+                positionChangeInterval: 8000,
+                letterFontSize: 200,
+                letterStrokeWidth: 4,
+                letter360Visible: false,
+                centerOffset: {x: 0, y: 0, z: 0},
+                blinkInterval: 3000,       // 核心修改：每3秒闪烁一次
+                blinkOpacity: 0.1,         // 核心修改：闪烁时透明度降到0.1
+                blinkDuration: 1000,       // 核心修改：闪烁持续1秒
+                blinkRestoreOpacity: 0.5   // 核心修改：闪烁后恢复到0.5
+            },
+            hard: {
+                spacing: 5,
+                bubbleOpacity: 0.98,
+                letterOpacity: 0.15,       // 核心修改：困难模式默认透明度0.15
+                letterSizeScale: 1.4,
+                letterDepth: 0.5,
+                mergeFactor: 0.3,
+                positionChangeInterval: 5000,
+                letterFontSize: 180,
+                letterStrokeWidth: 2,
+                letter360Visible: false,
+                centerOffset: {x: 0, y: 0, z: 0},
+                blinkInterval: 3000,       // 核心修改：每3秒闪烁一次
+                blinkOpacity: 0,           // 核心修改：闪烁时透明度降到0
+                blinkDuration: 1000,       // 核心修改：闪烁持续1秒
+                blinkRestoreOpacity: 0.15  // 核心修改：闪烁后恢复到0.15
+            }
+        };
+
+        // 游戏变量
+        let scene, camera, renderer, controls, raycaster, mouse;
+        let bubbleLetters = [];
+        let selectedBubbles = [];
+        let currentWord = '';       
+        let currentHint = '';       
+        let inputLetters = [];
+        let score = 0;
+        let timeLeft = 120;
+        let gameRunning = false;
+        let gamePaused = false;
+        let timerInterval;
+        let positionChangeTimer = null;
+        let blinkTimer = null;
+        let isBlinking = false;
+
+        // 排行榜相关
+        let rankScores = [];
+        const RANK_STORAGE_KEY = 'bubbleWordGameRanks';
+
+        // 莫兰迪色系
+        const bubbleColors = [
+            0x7a8879, 0x828e9e, 0xa17a74, 0x8c7b75, 0x947e94,
+            0x9d937c, 0x7f8487, 0x8b7d7b, 0x738276, 0x8e7f79
+        ];
+
+        // 初始化场景和排行榜
+        init();
+        initRank();
+        bindModeAndDifficultyEvents();
+        document.getElementById('startBtn').addEventListener('click', startGame);
+        document.getElementById('pauseBtn').addEventListener('click', togglePause);
+        document.getElementById('endBtn').addEventListener('click', manualEndGame);
+        animate();
+
+        // 初始化排行榜
+        function initRank() {
+            const savedRanks = localStorage.getItem(RANK_STORAGE_KEY);
+            if (savedRanks) {
+                try {
+                    rankScores = JSON.parse(savedRanks);
+                    rankScores = rankScores.sort((a, b) => b - a).slice(0, 10);
+                } catch (e) {
+                    rankScores = [];
+                }
+            }
+            updateRankUI();
+        }
+
+        // 更新排行榜UI
+        function updateRankUI() {
+            const rankListEl = document.getElementById('rankList');
+            if (rankScores.length === 0) {
+                rankListEl.innerHTML = '<div class="rank-empty">暂无游戏记录</div>';
+                return;
+            }
+
+            let rankHtml = '';
+            rankScores.forEach((score, index) => {
+                let rankClass = '';
+                if (index === 0) rankClass = 'first';
+                else if (index === 1) rankClass = 'second';
+                else if (index === 2) rankClass = 'third';
+
+                rankHtml += `
+                    <div class="rank-item ${rankClass}">
+                        <span class="rank-num">${index + 1}</span>
+                        <span class="rank-text">玩家</span>
+                        <span class="rank-score">${score}分</span>
+                    </div>
+                `;
+            });
+            rankListEl.innerHTML = rankHtml;
+        }
+
+        // 保存分数到排行榜
+        function saveScoreToRank(score) {
+            if (score <= 0) return;
+            
+            rankScores.push(score);
+            rankScores = rankScores.sort((a, b) => b - a).slice(0, 10);
+            localStorage.setItem(RANK_STORAGE_KEY, JSON.stringify(rankScores));
+            updateRankUI();
+        }
+
+        // 绑定模式和难度选择事件
+        function bindModeAndDifficultyEvents() {
+            const englishBtn = document.getElementById('englishModeBtn');
+            const chineseBtn = document.getElementById('chineseModeBtn');
+            const fallBtn = document.getElementById('fallModeBtn');
+
+            englishBtn.addEventListener('click', () => {
+                if (gameRunning) {
+                    alert('请先结束当前游戏再切换模式！');
+                    return;
+                }
+                currentGameMode = 'english';
+                englishBtn.classList.add('active');
+                chineseBtn.classList.remove('active');
+                fallBtn.classList.remove('active');
+                document.getElementById('wordTip').textContent = '点击开始游戏';
+                updateOperateTip();
+                // 恢复难度选择按钮
+                document.querySelectorAll('.difficulty-btn').forEach(btn => {
+                    btn.disabled = false;
+                    btn.style.opacity = '1';
+                });
+            });
+
+            chineseBtn.addEventListener('click', () => {
+                if (gameRunning) {
+                    alert('请先结束当前游戏再切换模式！');
+                    return;
+                }
+                currentGameMode = 'chinese';
+                chineseBtn.classList.add('active');
+                englishBtn.classList.remove('active');
+                fallBtn.classList.remove('active');
+                document.getElementById('wordTip').textContent = '点击开始游戏';
+                updateOperateTip();
+                // 恢复难度选择按钮
+                document.querySelectorAll('.difficulty-btn').forEach(btn => {
+                    btn.disabled = false;
+                    btn.style.opacity = '1';
+                });
+            });
+
+            fallBtn.addEventListener('click', () => {
+                if (gameRunning) {
+                    alert('请先结束当前游戏再切换模式！');
+                    return;
+                }
+                currentGameMode = 'fall';
+                fallBtn.classList.add('active');
+                englishBtn.classList.remove('active');
+                chineseBtn.classList.remove('active');
+                document.getElementById('wordTip').textContent = '点击开始游戏';
+                updateOperateTip();
+                // 禁用难度选择按钮（掉落模式难度固定）
+                document.querySelectorAll('.difficulty-btn').forEach(btn => {
+                    btn.disabled = true;
+                    btn.style.opacity = '0.5';
+                });
+            });
+
+            const easyBtn = document.getElementById('easyBtn');
+            const mediumBtn = document.getElementById('mediumBtn');
+            const hardBtn = document.getElementById('hardBtn');
+
+            easyBtn.addEventListener('click', () => {
+                if (gameRunning || currentGameMode === 'fall') return;
+                currentDifficulty = 'easy';
+                easyBtn.classList.add('active');
+                mediumBtn.classList.remove('active');
+                hardBtn.classList.remove('active');
+                updateOperateTip();
+            });
+
+            mediumBtn.addEventListener('click', () => {
+                if (gameRunning || currentGameMode === 'fall') return;
+                currentDifficulty = 'medium';
+                mediumBtn.classList.add('active');
+                easyBtn.classList.remove('active');
+                hardBtn.classList.remove('active');
+                updateOperateTip();
+            });
+
+            hardBtn.addEventListener('click', () => {
+                if (gameRunning || currentGameMode === 'fall') return;
+                currentDifficulty = 'hard';
+                hardBtn.classList.add('active');
+                easyBtn.classList.remove('active');
+                mediumBtn.classList.remove('active');
+                updateOperateTip();
+            });
+        }
+
+        // 更新操作提示文本 - 同步修改中等/困难模式提示
+        function updateOperateTip() {
+            const tipEl = document.querySelector('.operate-tip');
+            let baseTip = '点击3D泡泡上的字母拼写单词 | 误点可删除重新拼';
+            
+            if (currentGameMode === 'fall') {
+                baseTip = '掉落模式：字母泡泡随机掉落，点击拼写单词 | 误点可删除重新拼 | 限时1分钟';
+            } else if (currentDifficulty === 'hard') {
+                baseTip += ' | 困难模式：字母透明度0.15，每3秒闪烁至0（持续1秒）后恢复0.15，每5秒位置变换';
+            } else if (currentDifficulty === 'medium') {
+                baseTip += ' | 中等模式：字母默认透明度0.5，每3秒闪烁至0.1（持续1秒）后恢复0.5，每8秒位置变换';
+            } else if (currentDifficulty === 'easy') {
+                baseTip += ' | 简单模式：字母360度可见（任何角度都清晰）';
+            }
+            
+            tipEl.textContent = baseTip;
+        }
+
+        // 初始化3D场景
+        function init() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xffffff);
+
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 15, 35);
+
+            renderer = new THREE.WebGLRenderer({ 
+                antialias: true, 
+                alpha: true,
+                powerPreference: "high-performance"
+            });
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            document.body.appendChild(renderer.domElement);
+
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.12;
+            controls.rotateSpeed = 0.4;
+            controls.maxPolarAngle = Math.PI / 2 - 0.1;
+            controls.enableZoom = true;
+            controls.minDistance = 20;
+            controls.maxDistance = 50;
+            controls.enabled = false;
+
+            // 增强光源系统
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 3.5);
+            directionalLight.position.set(0, 30, 20);
+            directionalLight.castShadow = false;
+            scene.add(directionalLight);
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 1.8);
+            scene.add(ambientLight);
+
+            const fillLight1 = new THREE.PointLight(0xffffff, 1.5, 100);
+            fillLight1.position.set(20, 20, 20);
+            scene.add(fillLight1);
+
+            const fillLight2 = new THREE.PointLight(0xffffff, 1.5, 100);
+            fillLight2.position.set(-20, 20, 20);
+            scene.add(fillLight2);
+
+            raycaster = new THREE.Raycaster();
+            mouse = new THREE.Vector2();
+
+            window.addEventListener('click', onBubbleClick);
+            window.addEventListener('keydown', onKeyPress);
+            window.addEventListener('resize', onWindowResize);
+
+            console.log('游戏场景初始化完成，请点击「开始游戏」启动');
+        }
+
+        // 开始游戏
+        function startGame() {
+            if (gameRunning) return;
+
+            score = 0;
+            // 掉落模式固定60秒
+            timeLeft = currentGameMode === 'fall' ? 60 : 120;
+            gameRunning = true;
+            gamePaused = false;
+            inputLetters = [];
+            selectedBubbles = [];
+            availableWordLibrary = [...wordLibrary];
+            
+            updateUI();
+            document.getElementById('wordTip').textContent = '加载中...';
+            
+            document.getElementById('startBtn').style.display = 'none';
+            document.getElementById('pauseBtn').style.display = 'block';
+            document.getElementById('endBtn').style.display = 'block';
+            document.getElementById('pauseBtn').textContent = '暂停游戏';
+            document.getElementById('pauseMask').style.display = 'none';
+            document.getElementById('pauseTip').style.display = 'none';
+            
+            controls.enabled = true;
+            generateWordBubbles();
+
+            timerInterval = setInterval(() => {
+                if (!gamePaused) {
+                    timeLeft--;
+                    updateTimerUI();
+                    if (timeLeft <= 0) endGame();
+                }
+            }, 1000);
+
+            // 只有非掉落模式才启动位置变换和闪烁定时器
+            if (currentGameMode !== 'fall') {
+                startPositionChangeTimer();
+                startBlinkTimer();
+            }
+
+            let startTip = '';
+            if (currentGameMode === 'english') {
+                startTip = '游戏开始！请拼写顶部提示的英文单词～\n游戏限时：2分钟';
+            } else if (currentGameMode === 'chinese') {
+                startTip = '游戏开始！请根据顶部的中文提示拼写对应的英文单词～\n游戏限时：2分钟';
+            } else if (currentGameMode === 'fall') {
+                startTip = '掉落模式开始！字母泡泡会随机掉落，请快速点击拼写单词～\n游戏限时：1分钟';
+            }
+            
+            if (currentGameMode !== 'fall') {
+                if (currentDifficulty === 'easy') {
+                    startTip += '\n当前难度：简单（字母360度可见，任何角度都清晰）';
+                } else if (currentDifficulty === 'medium') {
+                    startTip += '\n当前难度：中等（字母默认透明度0.5，每3秒闪烁至0.1<持续1秒>后恢复0.5，每8秒位置变换）';
+                } else if (currentDifficulty === 'hard') {
+                    startTip += '\n当前难度：困难（字母透明度0.15，每3秒闪烁至0<持续1秒>后恢复0.15，每5秒位置变换）';
+                }
+            }
+            
+            alert(startTip);
+        }
+
+        // 启动位置变换定时器
+        function startPositionChangeTimer() {
+            if (positionChangeTimer) {
+                clearInterval(positionChangeTimer);
+                positionChangeTimer = null;
+            }
+            
+            const config = difficultyConfig[currentDifficulty];
+            if (gameRunning && !gamePaused && config.positionChangeInterval) {
+                positionChangeTimer = setInterval(() => {
+                    if (gameRunning && !gamePaused && bubbleLetters.length > 0) {
+                        changeBubblePositions();
+                    }
+                }, config.positionChangeInterval);
+            }
+        }
+
+        // 启动字母闪烁定时器
+        function startBlinkTimer() {
+            if (blinkTimer) {
+                clearInterval(blinkTimer);
+                blinkTimer = null;
+            }
+            
+            const config = difficultyConfig[currentDifficulty];
+            if (gameRunning && !gamePaused && config.blinkInterval) {
+                blinkTimer = setInterval(() => {
+                    if (gameRunning && !gamePaused && bubbleLetters.length > 0) {
+                        startLetterBlink();
+                    }
+                }, config.blinkInterval);
+            }
+        }
+
+        // 执行单次字母闪烁
+        function startLetterBlink() {
+            if (isBlinking) return;
+            isBlinking = true;
+
+            const config = difficultyConfig[currentDifficulty];
+            bubbleLetters.forEach(bubble => {
+                bubble.userData.textMeshes.forEach(textMesh => {
+                    textMesh.material.opacity = config.blinkOpacity;
+                });
+            });
+
+            setTimeout(() => {
+                if (!gamePaused && gameRunning) {
+                    bubbleLetters.forEach(bubble => {
+                        bubble.userData.textMeshes.forEach(textMesh => {
+                            textMesh.material.opacity = config.blinkRestoreOpacity;
+                        });
+                    });
+                }
+                isBlinking = false;
+            }, config.blinkDuration);
+        }
+
+        // 变换泡泡位置
+        function changeBubblePositions() {
+            const config = difficultyConfig[currentDifficulty];
+            const bubbleCount = bubbleLetters.length;
+            const gridSize = Math.ceil(Math.sqrt(bubbleCount));
+            
+            bubbleLetters.forEach((bubble, idx) => {
+                const row = Math.floor(idx / gridSize);
+                const col = idx % gridSize;
+                const x = config.centerOffset.x + (col - gridSize/2) * config.spacing + (Math.random() - 0.5) * 3;
+                const y = config.centerOffset.y + (row - gridSize/2) * config.spacing/1.5 + (Math.random() - 0.5) * 2 + 8;
+                const z = config.centerOffset.z + (Math.random() - 0.5) * config.spacing;
+                
+                const targetPos = new THREE.Vector3(x, y, z);
+                bubble.position.lerp(targetPos, 0.6);
+                
+                bubble.rotation.x = Math.random() * 0.3;
+                bubble.rotation.y = Math.random() * 0.3;
+            });
+            
+            console.log(`${currentDifficulty}模式：泡泡位置已变换`);
+        }
+
+        // 暂停/继续游戏
+        function togglePause() {
+            if (!gameRunning) return;
+
+            gamePaused = !gamePaused;
+            const pauseBtn = document.getElementById('pauseBtn');
+            const pauseMask = document.getElementById('pauseMask');
+            const pauseTip = document.getElementById('pauseTip');
+
+            if (gamePaused) {
+                pauseBtn.textContent = '继续游戏';
+                pauseTip.textContent = '游戏已暂停';
+                pauseMask.style.display = 'block';
+                pauseTip.style.display = 'block';
+                controls.enabled = false;
+                
+                if (positionChangeTimer) {
+                    clearInterval(positionChangeTimer);
+                }
+                if (blinkTimer) {
+                    clearInterval(blinkTimer);
+                }
+            } else {
+                pauseBtn.textContent = '暂停游戏';
+                pauseMask.style.display = 'none';
+                pauseTip.style.display = 'none';
+                controls.enabled = true;
+                
+                // 只有非掉落模式才重启定时器
+                if (currentGameMode !== 'fall') {
+                    startPositionChangeTimer();
+                    startBlinkTimer();
+                }
+            }
+        }
+
+        // 手动结束游戏
+        function manualEndGame() {
+            if (!gameRunning) return;
+            
+            if (confirm('确定要结束当前游戏吗？')) {
+                endGame();
+            }
+        }
+
+        // 创建高对比度字母画布
+        function createLetterCanvas(letter) {
+            const config = currentGameMode === 'fall' ? fallModeConfig : difficultyConfig[currentDifficulty];
+            const canvas = document.createElement('canvas');
+            canvas.width = 600;
+            canvas.height = 600;
+            const ctx = canvas.getContext('2d');
+            
+            ctx.clearRect(0, 0, 600, 600);
+            
+            ctx.fillStyle = '#ffffff'; 
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = config.letterStrokeWidth;
+            ctx.font = `bold ${config.letterFontSize}px Arial`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            ctx.strokeText(letter.toUpperCase(), 300, 300);
+            ctx.fillText(letter.toUpperCase(), 300, 300);
+
+            return canvas;
+        }
+
+        // 生成3D泡泡
+        function generateWordBubbles() {
+            clearBubbles();
+            selectedBubbles = [];
+
+            if (availableWordLibrary.length === 0) {
+                availableWordLibrary = [...wordLibrary];
+                alert('所有单词已用完，重置单词库！');
+            }
+            
+            const randomIdx = Math.floor(Math.random() * availableWordLibrary.length);
+            const selectedWord = availableWordLibrary[randomIdx];
+            availableWordLibrary.splice(randomIdx, 1);
+            
+            currentWord = selectedWord.english;
+            if (currentGameMode === 'english') {
+                currentHint = `当前单词: ${selectedWord.english}`;
+            } else if (currentGameMode === 'chinese') {
+                currentHint = `当前提示: ${selectedWord.chinese} (请拼英文)`;
+            } else if (currentGameMode === 'fall') {
+                currentHint = `掉落模式: 请拼写 ${selectedWord.english}`;
+            }
+
+            const wordArr = currentWord.split('');
+            const randomLetters = getRandomLetters(10 - wordArr.length);
+            const allLetters = [...wordArr, ...randomLetters];
+            shuffleArray(allLetters);
+
+            const config = currentGameMode === 'fall' ? fallModeConfig : difficultyConfig[currentDifficulty];
+            const bubbleCount = allLetters.length;
+            const gridSize = Math.ceil(Math.sqrt(bubbleCount));
+            const spacing = config.spacing;
+
+            allLetters.forEach((letter, idx) => {
+                const bubbleSize = 2.5;
+                const geometry = new THREE.SphereGeometry(bubbleSize, 64, 64);
+                
+                const color = bubbleColors[Math.floor(Math.random() * bubbleColors.length)];
+                const material = new THREE.MeshPhysicalMaterial({
+                    color: color,
+                    metalness: 0.1,
+                    roughness: 0.2,
+                    clearcoat: 0.3,
+                    clearcoatRoughness: 0.1,
+                    transparent: true,
+                    opacity: config.bubbleOpacity,
+                    reflectivity: 0.2
+                });
+
+                const bubble = new THREE.Mesh(geometry, material);
+
+                // 掉落模式：随机初始位置（顶部）
+                if (currentGameMode === 'fall') {
+                    const x = (Math.random() - 0.5) * config.fallRangeX * 2;
+                    const y = config.respawnHeight - Math.random() * 10;
+                    const z = (Math.random() - 0.5) * 10;
+                    bubble.position.set(x, y, z);
+                    // 存储掉落相关数据
+                    bubble.userData.fallSpeed = config.fallSpeed + (Math.random() - 0.5) * 0.01;
+                    bubble.userData.horizontalSpeed = (Math.random() - 0.5) * 0.01;
+                } else {
+                    const row = Math.floor(idx / gridSize);
+                    const col = idx % gridSize;
+                    const x = config.centerOffset.x + (col - gridSize/2) * spacing;
+                    const y = config.centerOffset.y + (row - gridSize/2) * spacing/1.5 + 8;
+                    const z = config.centerOffset.z + (Math.random() - 0.5) * spacing/2;
+                    bubble.position.set(x, y, z);
+                }
+
+                bubble.rotation.x = Math.random() * 0.1;
+                bubble.rotation.y = Math.random() * 0.1;
+                
+                bubble.userData = {
+                    letter: letter,
+                    selectable: true,
+                    bubbleSize: bubbleSize,
+                    floatSpeed: 0.001,
+                    floatDir: Math.random() > 0.5 ? 1 : -1,
+                    textMeshes: []
+                };
+
+                const textCanvas = createLetterCanvas(letter);
+                const textTexture = new THREE.CanvasTexture(textCanvas);
+                textTexture.needsUpdate = true;
+                
+                const textGeometry = new THREE.PlaneGeometry(
+                    bubbleSize * config.letterSizeScale, 
+                    bubbleSize * config.letterSizeScale
+                );
+                const textMaterial = new THREE.MeshBasicMaterial({
+                    map: textTexture,
+                    transparent: true,
+                    opacity: config.letterOpacity,
+                    side: THREE.DoubleSide,
+                    depthWrite: true,
+                    depthTest: false
+                });
+
+                if (config.letter360Visible) {
+                    const angles = [0, Math.PI/2, Math.PI, 3*Math.PI/2];
+                    angles.forEach(angle => {
+                        const textMesh = new THREE.Mesh(textGeometry, textMaterial);
+                        textMesh.position.copy(bubble.position);
+                        textMesh.position.z = bubble.position.z + bubbleSize * config.letterDepth;
+                        textMesh.rotation.y = angle;
+                        scene.add(textMesh);
+                        bubble.userData.textMeshes.push(textMesh);
+                    });
+                } else {
+                    const textMesh = new THREE.Mesh(textGeometry, textMaterial);
+                    textMesh.position.copy(bubble.position);
+                    textMesh.position.z = bubble.position.z + bubbleSize * config.letterDepth;
+                    textMesh.rotation.copy(bubble.rotation);
+                    scene.add(textMesh);
+                    bubble.userData.textMeshes.push(textMesh);
+                }
+
+                scene.add(bubble);
+                bubbleLetters.push(bubble);
+            });
+
+            document.getElementById('wordTip').textContent = currentHint;
+            console.log(`生成单词泡泡：${currentWord} (模式: ${currentGameMode}, 难度: ${currentDifficulty})`);
+        }
+
+        // 生成随机干扰字母
+        function getRandomLetters(count) {
+            const letters = 'abcdefghijklmnopqrstuvwxyz';
+            const randomLetters = [];
+            for (let i = 0; i < count; i++) {
+                randomLetters.push(letters[Math.floor(Math.random() * letters.length)]);
+            }
+            return randomLetters;
+        }
+
+        // 打乱数组
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // 清空泡泡
+        function clearBubbles() {
+            bubbleLetters.forEach(bubble => {
+                bubble.userData.textMeshes.forEach(textMesh => {
+                    scene.remove(textMesh);
+                    textMesh.geometry.dispose();
+                    textMesh.material.dispose();
+                });
+                if (bubble && bubble.parent) scene.remove(bubble);
+                bubble.geometry.dispose();
+                bubble.material.dispose();
+            });
+            bubbleLetters = [];
+        }
+
+        // 点击泡泡事件
+        function onBubbleClick(event) {
+            if (!gameRunning || gamePaused) return;
+
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = - (event.clientY / window.innerHeight) * 2 + 1;
+            raycaster.setFromCamera(mouse, camera);
+
+            const intersects = raycaster.intersectObjects(bubbleLetters);
+            if (intersects.length > 0) {
+                const clickedBubble = intersects[0].object;
+                const letter = clickedBubble.userData.letter;
+                const config = currentGameMode === 'fall' ? fallModeConfig : difficultyConfig[currentDifficulty];
+
+                if (clickedBubble.userData.selectable) {
+                    selectedBubbles.push(clickedBubble);
+                    inputLetters.push(letter);
+                    clickedBubble.material.opacity = config.bubbleOpacity * 0.9;
+                    clickedBubble.material.roughness = 0.5;
+                    clickedBubble.userData.textMeshes.forEach(textMesh => {
+                        const baseOpacity = isBlinking ? config.blinkOpacity : (
+                            textMesh.material.opacity || config.letterOpacity
+                        );
+                        textMesh.material.opacity = baseOpacity * 0.9;
+                    });
+                    clickedBubble.userData.selectable = false;
+
+                    updateInputUI();
+
+                    if (inputLetters.length === currentWord.length) {
+                        verifyWord();
+                    }
+                }
+            }
+        }
+
+        // 键盘输入事件
+        function onKeyPress(event) {
+            if (!gameRunning || gamePaused) return;
+            const key = event.key.toLowerCase();
+            if (!/^[a-z]$/.test(key)) return;
+
+            const targetBubble = bubbleLetters.find(bubble => 
+                bubble.userData.letter === key && bubble.userData.selectable
+            );
+
+            if (targetBubble) {
+                const config = currentGameMode === 'fall' ? fallModeConfig : difficultyConfig[currentDifficulty];
+                selectedBubbles.push(targetBubble);
+                inputLetters.push(key);
+                targetBubble.material.opacity = config.bubbleOpacity * 0.9;
+                targetBubble.material.roughness = 0.5;
+                targetBubble.userData.textMeshes.forEach(textMesh => {
+                    const baseOpacity = isBlinking ? config.blinkOpacity : (
+                        textMesh.material.opacity || config.letterOpacity
+                    );
+                    textMesh.material.opacity = baseOpacity * 0.9;
+                });
+                targetBubble.userData.selectable = false;
+                updateInputUI();
+
+                if (inputLetters.length === currentWord.length) {
+                    verifyWord();
+                }
+            }
+        }
+
+        // 验证单词
+        function verifyWord() {
+            const inputWord = inputLetters.join('');
+            
+            if (inputWord === currentWord) {
+                let scoreAdd = 10;
+                if (currentGameMode === 'fall') {
+                    scoreAdd = 15; // 掉落模式得分更高
+                } else if (currentDifficulty === 'hard') {
+                    scoreAdd = 20;
+                } else if (currentDifficulty === 'easy') {
+                    scoreAdd = 5;
+                }
+                
+                score += scoreAdd;
+                updateScoreUI();
+                
+                alert(`正确！+${scoreAdd}分，当前得分：${score}`);
+                
+                setTimeout(() => {
+                    inputLetters = [];
+                    selectedBubbles = [];
+                    generateWordBubbles();
+                    updateInputUI();
+                }, 800);
+            } else {
+                alert(`错误！正确单词是：${currentWord}`);
+                resetBubbleState();
+            }
+        }
+
+        // 重置泡泡状态
+        function resetBubbleState() {
+            const config = currentGameMode === 'fall' ? fallModeConfig : difficultyConfig[currentDifficulty];
+            bubbleLetters.forEach(bubble => {
+                bubble.material.opacity = config.bubbleOpacity;
+                bubble.material.roughness = 0.2;
+                bubble.userData.textMeshes.forEach(textMesh => {
+                    const targetOpacity = isBlinking ? config.blinkOpacity : (
+                        config.blinkRestoreOpacity || config.letterOpacity
+                    );
+                    textMesh.material.opacity = targetOpacity;
+                });
+                bubble.userData.selectable = true;
+            });
+            inputLetters = [];
+            selectedBubbles = [];
+            updateInputUI();
+        }
+
+        // 删除最后一个字母
+        window.deleteLastLetter = function() {
+            if (!gameRunning || gamePaused || inputLetters.length === 0) return;
+
+            const lastBubble = selectedBubbles.pop();
+            if (lastBubble) {
+                const config = currentGameMode === 'fall' ? fallModeConfig : difficultyConfig[currentDifficulty];
+                lastBubble.material.opacity = config.bubbleOpacity;
+                lastBubble.material.roughness = 0.2;
+                lastBubble.userData.textMeshes.forEach(textMesh => {
+                    const targetOpacity = isBlinking ? config.blinkOpacity : (
+                        config.blinkRestoreOpacity || config.letterOpacity
+                    );
+                    textMesh.material.opacity = targetOpacity;
+                });
+                lastBubble.userData.selectable = true;
+            }
+            inputLetters.pop();
+            updateInputUI();
+        }
+
+        // 更新得分UI
+        function updateScoreUI() {
+            document.querySelector('.score-box').textContent = `得分: ${score}`;
+        }
+
+        // 更新计时器UI
+        function updateTimerUI() {
+            document.querySelector('.timer-box').textContent = `时间: ${timeLeft}秒`;
+        }
+
+        // 更新输入进度UI
+        function updateInputUI() {
+            document.getElementById('inputProgress').textContent = 
+                `已输入: [ ${inputLetters.join(', ')} ]`;
+        }
+
+        // 全局UI更新
+        function updateUI() {
+            updateScoreUI();
+            updateTimerUI();
+            updateInputUI();
+            updateOperateTip();
+        }
+
+        // 结束游戏
+        function endGame() {
+            gameRunning = false;
+            gamePaused = false;
+            
+            clearInterval(timerInterval);
+            if (positionChangeTimer) {
+                clearInterval(positionChangeTimer);
+                positionChangeTimer = null;
+            }
+            if (blinkTimer) {
+                clearInterval(blinkTimer);
+                blinkTimer = null;
+            }
+            
+            clearBubbles();
+            controls.enabled = false;
+
+            document.getElementById('pauseBtn').style.display = 'none';
+            document.getElementById('endBtn').style.display = 'none';
+            document.getElementById('startBtn').style.display = 'block';
+            document.getElementById('pauseMask').style.display = 'none';
+            document.getElementById('pauseTip').style.display = 'none';
+
+            saveScoreToRank(score);
+
+            document.querySelector('.final-score').textContent = `最终得分: ${score}`;
+            document.getElementById('endModal').style.display = 'block';
+        }
+
+        // 重启游戏
+        function restartGame() {
+            document.getElementById('endModal').style.display = 'none';
+            clearInterval(timerInterval);
+            if (positionChangeTimer) {
+                clearInterval(positionChangeTimer);
+                positionChangeTimer = null;
+            }
+            if (blinkTimer) {
+                clearInterval(blinkTimer);
+                blinkTimer = null;
+            }
+            startGame();
+        }
+        window.restartGame = restartGame;
+
+        // 窗口自适应
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // 动画循环
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (gameRunning && !gamePaused) {
+                bubbleLetters.forEach(bubble => {
+                    if (currentGameMode === 'fall') {
+                        // 掉落模式：实现物理掉落效果
+                        const config = fallModeConfig;
+                        // 垂直掉落
+                        bubble.position.y -= bubble.userData.fallSpeed || config.fallSpeed;
+                        // 水平轻微移动
+                        bubble.position.x += bubble.userData.horizontalSpeed || 0;
+                        
+                        // 超出底部边界则重生到顶部
+                        if (bubble.position.y < config.bottomBound) {
+                            bubble.position.y = config.respawnHeight;
+                            bubble.position.x = (Math.random() - 0.5) * config.fallRangeX * 2;
+                            bubble.position.z = (Math.random() - 0.5) * 10;
+                            // 随机化掉落速度
+                            bubble.userData.fallSpeed = config.fallSpeed + (Math.random() - 0.5) * 0.01;
+                            bubble.userData.horizontalSpeed = (Math.random() - 0.5) * 0.01;
+                        }
+                        
+                        // 轻微旋转
+                        bubble.rotation.x += 0.005;
+                        bubble.rotation.y += 0.008;
+                    } else {
+                        // 普通模式：漂浮效果
+                        const floatSpeed = bubble.userData.floatSpeed;
+                        bubble.position.y += floatSpeed * bubble.userData.floatDir;
+                        if (bubble.position.y > 12) bubble.userData.floatDir = -1;
+                        if (bubble.position.y < 5) bubble.userData.floatDir = 1;
+                    }
+
+                    const config = currentGameMode === 'fall' ? fallModeConfig : difficultyConfig[currentDifficulty];
+                    bubble.userData.textMeshes.forEach(textMesh => {
+                        textMesh.position.copy(bubble.position);
+                        textMesh.position.z = bubble.position.z + bubble.userData.bubbleSize * config.letterDepth;
+                        if (config.letter360Visible) {
+                            textMesh.rotation.copy(bubble.rotation);
+                        }
+                    });
+                });
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+    </script>
+</body>
+</html>
